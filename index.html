@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ragunath — Python Developer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:        #161a23;
+    --bg-alt:    #0e1117;
+    --bg-panel:  #1c2130;
+    --fg:        #d8dbe2;
+    --muted:     #6b7280;
+    --keyword:   #e3a548;
+    --string:    #8fbc94;
+    --accent:    #5fb0c9;
+    --line:      #262c3d;
+    --radius: 3px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--fg);
+    font-family:'Sora',sans-serif;
+    font-weight:300;
+    line-height:1.6;
+    min-height:100vh;
+  }
+  code, .mono{font-family:'JetBrains Mono',monospace;}
+  a{color:var(--accent);text-decoration:none;}
+  a:hover{text-decoration:underline;}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    display:flex;align-items:center;gap:10px;
+    padding:10px 20px;
+    background:var(--bg-alt);
+    border-bottom:1px solid var(--line);
+    position:sticky;top:0;z-index:50;
+  }
+  .dots{display:flex;gap:6px;}
+  .dot{width:11px;height:11px;border-radius:50%;}
+  .dot.r{background:#e35d4f;}
+  .dot.y{background:#e3b34f;}
+  .dot.g{background:#5fc97a;}
+  .filename{
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;color:var(--muted);
+    margin-left:6px;
+  }
+
+  /* ---------- Layout ---------- */
+  .app{
+    display:grid;
+    grid-template-columns:220px 1fr;
+    min-height:calc(100vh - 41px);
+  }
+  .sidebar{
+    background:var(--bg-alt);
+    border-right:1px solid var(--line);
+    padding:22px 0;
+  }
+  .sidebar-title{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:.14em;
+    color:var(--muted);
+    padding:0 20px 14px;
+    text-transform:uppercase;
+  }
+  .navlist{list-style:none;display:flex;flex-direction:column;}
+  .navbtn{
+    all:unset;
+    display:flex;align-items:center;gap:8px;
+    width:100%;
+    font-family:'JetBrains Mono',monospace;
+    font-size:13.5px;
+    color:var(--muted);
+    padding:9px 20px;
+    cursor:pointer;
+    border-left:2px solid transparent;
+    transition:background .15s, color .15s, border-color .15s;
+  }
+  .navbtn:hover{color:var(--fg);background:rgba(255,255,255,0.03);}
+  .navbtn.active{
+    color:var(--accent);
+    border-left-color:var(--accent);
+    background:rgba(95,176,201,0.07);
+  }
+  .navbtn .ext{color:var(--muted);}
+  .navbtn.active .ext{color:var(--accent);opacity:.7;}
+
+  /* ---------- Main / editor area ---------- */
+  main{
+    display:flex;
+    flex-direction:column;
+    min-width:0;
+  }
+  .tabbar{
+    display:flex;
+    background:var(--bg-alt);
+    border-bottom:1px solid var(--line);
+    overflow-x:auto;
+  }
+  .tab{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12.5px;
+    color:var(--muted);
+    padding:10px 18px;
+    border-right:1px solid var(--line);
+    white-space:nowrap;
+    display:flex;align-items:center;gap:8px;
+  }
+  .tab.active{color:var(--fg);background:var(--bg);border-top:2px solid var(--accent);margin-top:-1px;}
+  .tab .dotc{width:6px;height:6px;border-radius:50%;background:var(--string);opacity:0;}
+  .tab.active .dotc{opacity:1;}
+
+  .editor{
+    display:flex;
+    flex:1;
+  }
+  .gutter{
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;
+    color:#3b4256;
+    text-align:right;
+    padding:40px 12px 80px 0;
+    user-select:none;
+    background:var(--bg);
+    min-width:44px;
+  }
+  .gutter div{height:29px;}
+  .code-pane{
+    padding:40px 32px 100px;
+    flex:1;
+    min-width:0;
+  }
+  section{display:none;max-width:760px;}
+  section.active{display:block;animation:fadein .4s ease;}
+  @keyframes fadein{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+  .kw{color:var(--keyword);}
+  .str{color:var(--string);}
+  .fn{color:var(--accent);}
+  .cm{color:var(--muted);font-style:italic;}
+  .punc{color:var(--fg);opacity:.6;}
+
+  .codeline{font-family:'JetBrains Mono',monospace;font-size:14.5px;line-height:29px;white-space:pre-wrap;}
+  .indent{padding-left:24px;}
+  .indent2{padding-left:48px;}
+
+  .prose{
+    font-family:'Sora',sans-serif;
+    font-weight:300;
+    font-size:15.5px;
+    color:var(--fg);
+    margin:18px 0 22px 24px;
+    max-width:600px;
+  }
+
+  h1.hero-name{
+    font-family:'JetBrains Mono',monospace;
+    font-size:clamp(28px,5vw,44px);
+    font-weight:700;
+    color:var(--fg);
+    margin:6px 0 2px;
+  }
+  .cursor{display:inline-block;width:11px;height:1em;background:var(--accent);vertical-align:middle;animation:blink 1s steps(1) infinite;margin-left:2px;}
+  @keyframes blink{50%{opacity:0;}}
+
+  .tagline{
+    font-family:'Sora',sans-serif;
+    color:var(--muted);
+    font-size:15px;
+    margin:10px 0 26px 24px;
+  }
+
+  .btnrow{margin:20px 0 10px 24px;display:flex;gap:14px;flex-wrap:wrap;}
+  .btn{
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;
+    padding:10px 18px;
+    border-radius:var(--radius);
+    border:1px solid var(--line);
+    color:var(--fg);
+    cursor:pointer;
+    background:transparent;
+    transition:border-color .15s,color .15s,background .15s;
+  }
+  .btn.primary{background:var(--accent);color:var(--bg-alt);border-color:var(--accent);font-weight:600;}
+  .btn.primary:hover{opacity:.88;text-decoration:none;}
+  .btn:hover{border-color:var(--accent);color:var(--accent);text-decoration:none;}
+
+  /* skills grid */
+  .skill-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+    gap:10px;
+    margin:16px 0 24px 24px;
+    max-width:600px;
+  }
+  .skill-chip{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12.5px;
+    padding:9px 12px;
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    color:var(--fg);
+  }
+  .skill-chip .qt{color:var(--string);}
+
+  /* project cards */
+  .projects-grid{
+    display:grid;
+    gap:16px;
+    margin:16px 24px 30px;
+    max-width:680px;
+  }
+  .project-card{
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px 20px;
+    transition:border-color .15s;
+  }
+  .project-card:hover{border-color:var(--accent);}
+  .project-card h3{
+    font-family:'JetBrains Mono',monospace;
+    font-size:15px;color:var(--accent);font-weight:600;margin-bottom:6px;
+  }
+  .project-card p{font-size:14px;color:var(--fg);opacity:.85;margin-bottom:10px;}
+  .stack{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+  .stack span{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;color:var(--muted);
+    border:1px solid var(--line);
+    padding:2px 8px;border-radius:10px;
+  }
+  .placeholder-note{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;color:var(--muted);
+    margin:0 24px 20px;
+    padding:10px 14px;
+    border-left:2px solid var(--keyword);
+    background:rgba(227,165,72,.06);
+  }
+
+  /* contact */
+  .contact-list{margin:16px 0 10px 24px;display:flex;flex-direction:column;gap:10px;max-width:480px;}
+  .contact-row{
+    display:flex;justify-content:space-between;align-items:center;
+    font-family:'JetBrains Mono',monospace;font-size:13.5px;
+    padding:10px 14px;
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+  }
+  .contact-row .k{color:var(--muted);}
+
+  footer{
+    text-align:center;
+    font-family:'JetBrains Mono',monospace;
+    font-size:11.5px;
+    color:var(--muted);
+    padding:24px;
+    border-top:1px solid var(--line);
+  }
+
+  /* mobile */
+  @media (max-width:760px){
+    .app{grid-template-columns:1fr;}
+    .sidebar{
+      border-right:none;border-bottom:1px solid var(--line);
+      padding:12px 0;
+    }
+    .sidebar-title{display:none;}
+    .navlist{flex-direction:row;overflow-x:auto;gap:2px;padding:0 10px;}
+    .navbtn{border-left:none;border-bottom:2px solid transparent;padding:8px 12px;white-space:nowrap;}
+    .navbtn.active{border-bottom-color:var(--accent);}
+    .gutter{display:none;}
+    .code-pane{padding:26px 18px 60px;}
+    .prose,.tagline,.btnrow,.skill-grid,.projects-grid,.contact-list{margin-left:0;}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important;transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+  <span class="filename">ragunath — portfolio.py — VS Code</span>
+</div>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-title">Explorer</div>
+    <ul class="navlist">
+      <li><button class="navbtn active" data-target="about"><span>▸</span> about<span class="ext">.py</span></button></li>
+      <li><button class="navbtn" data-target="skills"><span>▸</span> skills<span class="ext">.py</span></button></li>
+      <li><button class="navbtn" data-target="education"><span>▸</span> education<span class="ext">.py</span></button></li>
+      <li><button class="navbtn" data-target="projects"><span>▸</span> projects<span class="ext">.py</span></button></li>
+      <li><button class="navbtn" data-target="contact"><span>▸</span> contact<span class="ext">.py</span></button></li>
+    </ul>
+  </aside>
+
+  <main>
+    <div class="tabbar" id="tabbar">
+      <div class="tab active" data-target="about"><span class="dotc"></span>about.py</div>
+      <div class="tab" data-target="skills"><span class="dotc"></span>skills.py</div>
+      <div class="tab" data-target="education"><span class="dotc"></span>education.py</div>
+      <div class="tab" data-target="projects"><span class="dotc"></span>projects.py</div>
+      <div class="tab" data-target="contact"><span class="dotc"></span>contact.py</div>
+    </div>
+
+    <div class="editor">
+      <div class="gutter" id="gutter"></div>
+      <div class="code-pane">
+
+        <section id="about" class="active">
+          <div class="codeline"><span class="cm"># portfolio.py</span></div>
+          <div class="codeline">&nbsp;</div>
+          <div class="codeline"><span class="kw">class</span> <span class="fn">Ragunath</span><span class="punc">:</span></div>
+          <h1 class="hero-name" id="typedName"></h1>
+          <div class="tagline">Python Developer · IT Undergrad · Hindusthan College of Engineering &amp; Technology</div>
+
+          <div class="codeline indent"><span class="fn">role</span> <span class="punc">=</span> <span class="str">"Python Programmer"</span></div>
+          <div class="codeline indent"><span class="fn">department</span> <span class="punc">=</span> <span class="str">"Information Technology"</span></div>
+          <div class="codeline indent"><span class="fn">college</span> <span class="punc">=</span> <span class="str">"Hindusthan College of Engineering and Technology"</span></div>
+          <div class="codeline indent"><span class="fn">hometown</span> <span class="punc">=</span> <span class="str">"Perambalur, Tamil Nadu"</span></div>
+          <div class="codeline">&nbsp;</div>
+          <div class="codeline indent"><span class="kw">def</span> <span class="fn">__init__</span><span class="punc">(self):</span></div>
+          <div class="codeline indent2"><span class="fn">self</span>.status <span class="punc">=</span> <span class="str">"Building things, one script at a time."</span></div>
+
+          <p class="prose">
+            I'm an Information Technology student who enjoys turning problems into working Python code —
+            from small automation scripts to full applications. Currently sharpening my skills in backend
+            development and always looking for the next thing to build or debug.
+          </p>
+
+          <div class="btnrow">
+            <a class="btn primary" href="#projects" data-target="projects">View Projects</a>
+            <a class="btn" href="#contact" data-target="contact">Get in Touch</a>
+          </div>
+        </section>
+
+        <section id="skills">
+          <div class="codeline"><span class="cm"># skills.py</span></div>
+          <div class="codeline">&nbsp;</div>
+          <div class="codeline"><span class="fn">SKILLS</span> <span class="punc">= {</span></div>
+          <div class="codeline indent"><span class="str">"language"</span><span class="punc">:</span> <span class="punc">[</span><span class="str">"Python"</span><span class="punc">],</span></div>
+          <div class="codeline indent"><span class="str">"core"</span><span class="punc">:</span> <span class="punc">[</span><span class="str">"Data Structures"</span><span class="punc">, </span><span class="str">"OOP"</span><span class="punc">],</span></div>
+          <div class="codeline indent"><span class="str">"tools"</span><span class="punc">:</span> <span class="punc">[</span><span class="str">"Git"</span><span class="punc">, </span><span class="str">"VS Code"</span><span class="punc">, </span><span class="str">"Linux"</span><span class="punc">],</span></div>
+          <div class="codeline indent"><span class="str">"learning"</span><span class="punc">:</span> <span class="punc">[</span><span class="str">"SQL"</span><span class="punc">, </span><span class="str">"Flask"</span><span class="punc">],</span></div>
+          <div class="codeline"><span class="punc">}</span></div>
+
+          <div class="skill-grid">
+            <div class="skill-chip"><span class="qt">"</span>Python<span class="qt">"</span></div>
+            <div class="skill-chip"><span class="qt">"</span>Data Structures &amp; Algorithms<span class="qt">"</span></div>
+            <div class="skill-chip"><span class="qt">"</span>Object-Oriented Programming<span class="qt">"</span></div>
+            <div class="skill-chip"><span class="qt">"</span>Git &amp; GitHub<span class="qt">"</span></div>
+            <div class="skill-chip"><span class="qt">"</span>SQL<span class="qt">"</span></div>
+            <div class="skill-chip"><span class="qt">"</span>Flask / Django (learning)<span class="qt">"</span></div>
+            <div class="skill-chip"><span class="qt">"</span>Linux Basics<span class="qt">"</span></div>
+            <div class="skill-chip"><span class="qt">"</span>Problem Solving<span class="qt">"</span></div>
+          </div>
+          <div class="placeholder-note">// TODO: tell me your exact skill list (frameworks, libraries, certifications) and I'll swap these in.</div>
+        </section>
+
+        <section id="education">
+          <div class="codeline"><span class="cm"># education.py</span></div>
+          <div class="codeline">&nbsp;</div>
+          <div class="codeline"><span class="kw">class</span> <span class="fn">Education</span><span class="punc">:</span></div>
+          <div class="codeline indent"><span class="fn">institution</span> <span class="punc">=</span> <span class="str">"Hindusthan College of Engineering and Technology"</span></div>
+          <div class="codeline indent"><span class="fn">department</span> <span class="punc">=</span> <span class="str">"Information Technology"</span></div>
+          <div class="codeline indent"><span class="fn">hometown</span> <span class="punc">=</span> <span class="str">"Perambalur, Tamil Nadu"</span></div>
+
+          <p class="prose">
+            Pursuing my degree in Information Technology, with a focus on programming fundamentals,
+            software development, and applied problem-solving using Python.
+          </p>
+          <div class="placeholder-note">// TODO: add your year of study, expected graduation, and CGPA if you'd like them shown.</div>
+        </section>
+
+        <section id="projects">
+          <div class="codeline"><span class="cm"># projects.py</span></div>
+          <div class="codeline">&nbsp;</div>
+          <div class="codeline"><span class="fn">projects</span> <span class="punc">=</span> <span class="fn">load_projects</span><span class="punc">()</span></div>
+
+          <div class="projects-grid">
+            <div class="project-card">
+              <h3>Project One</h3>
+              <div class="stack"><span>Python</span><span>Automation</span></div>
+              <p>Short description of what this project does and the problem it solves.</p>
+              <a href="#" >View code →</a>
+            </div>
+            <div class="project-card">
+              <h3>Project Two</h3>
+              <div class="stack"><span>Python</span><span>Flask</span><span>SQL</span></div>
+              <p>Short description of what this project does and the problem it solves.</p>
+              <a href="#">View code →</a>
+            </div>
+            <div class="project-card">
+              <h3>Project Three</h3>
+              <div class="stack"><span>Python</span><span>Data</span></div>
+              <p>Short description of what this project does and the problem it solves.</p>
+              <a href="#">View code →</a>
+            </div>
+          </div>
+          <div class="placeholder-note">// TODO: send me your real project names, tech stacks, descriptions, and GitHub links to replace these.</div>
+        </section>
+
+        <section id="contact">
+          <div class="codeline"><span class="cm"># contact.py</span></div>
+          <div class="codeline">&nbsp;</div>
+          <div class="codeline"><span class="fn">contact</span> <span class="punc">= {</span></div>
+          <div class="codeline indent"><span class="str">"email"</span><span class="punc">:</span> <span class="str">"your.email@example.com"</span><span class="punc">,</span></div>
+          <div class="codeline indent"><span class="str">"github"</span><span class="punc">:</span> <span class="str">"github.com/yourusername"</span><span class="punc">,</span></div>
+          <div class="codeline indent"><span class="str">"linkedin"</span><span class="punc">:</span> <span class="str">"linkedin.com/in/yourusername"</span><span class="punc">,</span></div>
+          <div class="codeline"><span class="punc">}</span></div>
+
+          <div class="contact-list">
+            <div class="contact-row"><span class="k">email</span><a href="mailto:your.email@example.com">your.email@example.com</a></div>
+            <div class="contact-row"><span class="k">github</span><a href="#">github.com/yourusername</a></div>
+            <div class="contact-row"><span class="k">linkedin</span><a href="#">linkedin.com/in/yourusername</a></div>
+            <div class="contact-row"><span class="k">location</span><span>Perambalur, Tamil Nadu</span></div>
+          </div>
+          <div class="placeholder-note">// TODO: share your real email, GitHub, LinkedIn and phone (optional) to replace these.</div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<footer>© 2026 Ragunath — built with Python-flavored curiosity.</footer>
+
+<script>
+  // nav / tab switching
+  const navBtns = document.querySelectorAll('.navbtn');
+  const tabs = document.querySelectorAll('.tab');
+  const sections = document.querySelectorAll('section');
+  function activate(target){
+    navBtns.forEach(b=>b.classList.toggle('active', b.dataset.target===target));
+    tabs.forEach(t=>t.classList.toggle('active', t.dataset.target===target));
+    sections.forEach(s=>s.classList.toggle('active', s.id===target));
+    buildGutter(target);
+  }
+  navBtns.forEach(b=>b.addEventListener('click', ()=>activate(b.dataset.target)));
+  tabs.forEach(t=>t.addEventListener('click', ()=>activate(t.dataset.target)));
+  document.querySelectorAll('[data-target]').forEach(el=>{
+    if(el.tagName==='A'){
+      el.addEventListener('click', (e)=>{ e.preventDefault(); activate(el.dataset.target); });
+    }
+  });
+
+  // gutter line numbers matching visible section's line count
+  const gutter = document.getElementById('gutter');
+  function buildGutter(target){
+    const sec = document.getElementById(target);
+    const lineEls = sec.querySelectorAll('.codeline, .prose, h1, .tagline, .btnrow, .skill-grid, .projects-grid, .contact-list, .placeholder-note');
+    const count = Math.max(lineEls.length + 4, 14);
+    gutter.innerHTML = '';
+    for(let i=1;i<=count;i++){
+      const d = document.createElement('div');
+      d.textContent = i;
+      gutter.appendChild(d);
+    }
+  }
+  buildGutter('about');
+
+  // typing animation for name
+  const nameEl = document.getElementById('typedName');
+  const fullName = 'Ragunath';
+  let i = 0;
+  function type(){
+    if(i <= fullName.length){
+      nameEl.innerHTML = fullName.slice(0,i) + '<span class="cursor"></span>';
+      i++;
+      setTimeout(type, 110);
+    }
+  }
+  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    type();
+  } else {
+    nameEl.textContent = fullName;
+  }
+</script>
+
+</body>
+</html>
